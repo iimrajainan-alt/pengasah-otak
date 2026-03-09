@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset='utf-8'>
+    <meta http-equiv='X-UA-Compatible' content='IE=edge'>
+    <meta name='viewport' content='width=device-width, initial-scale=1'>
+    <title>Tic-Tac-Toe: Bos VS Ai</title>
+    <style>
+        /* TEMA HACKER NEON */
+        @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap');
+
+        body {
+            background-color: #050505;
+            color: #00ff00;
+            font-family: 'Share Tech Mono', monospace;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            overflow: hidden;
+            background-image: radial-gradient(circle at center, #111 0%, #000 100%);
+        }
+
+        h1 {
+            margin-top: 10px;
+            margin-bottom: 5px;
+            text-shadow: 0 0 10px #00ff00;
+            font-size: 28px;
+            letter-spacing: 1px;
+            text-align: center;
+        }
+
+        .subtitle {
+            color: #ff007f;
+            font-size: 14px;
+            margin-bottom: 20px;
+            text-shadow: 0 0 5px #ff007f;
+        }
+
+        .dashboard {
+            display: flex;
+            justify-content: space-between;
+            width: 320px;
+            margin-bottom: 20px;
+            background: rgba(0, 255, 0, 0.05);
+            border: 1px solid #00ff00;
+            border-radius: 8px;
+            padding: 10px;
+            box-shadow: 0 0 10px rgba(0, 255, 0, 0.2);
+        }
+
+        .player-score {
+            text-align: center;
+            font-size: 18px;
+        }
+
+        .score-bos { color: #00ffff; text-shadow: 0 0 5px #00ffff; }
+        .score-tante { color: #ff007f; text-shadow: 0 0 5px #ff007f; }
+        .score-draw { color: #aaaaaa; }
+
+        .settings {
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        select {
+            background: #111;
+            color: #00ff00;
+            border: 1px solid #00ff00;
+            padding: 5px 10px;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 16px;
+            border-radius: 4px;
+            outline: none;
+            cursor: pointer;
+        }
+
+        /* PAPAN GAME */
+        .board {
+            display: grid;
+            grid-template-columns: repeat(3, 100px);
+            grid-template-rows: repeat(3, 100px);
+            gap: 5px;
+            background-color: #00ff00;
+            border: 5px solid #00ff00;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0, 255, 0, 0.5);
+            transition: transform 0.1s; /* Buat efek gempa */
+        }
+
+        .cell {
+            background-color: #050505;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 60px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            user-select: none;
+        }
+
+        .cell:hover {
+            background-color: #111;
+        }
+
+        /* Warna X dan O */
+        .x-mark {
+            color: #00ffff;
+            text-shadow: 0 0 15px #00ffff, 0 0 30px #00ffff;
+            animation: popIn 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        .o-mark {
+            color: #ff007f;
+            text-shadow: 0 0 15px #ff007f, 0 0 30px #ff007f;
+            animation: popIn 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        /* Garis Menang */
+        .win-line {
+            background-color: #ffffff;
+            color: #000;
+            text-shadow: none !important;
+            animation: blink 0.5s infinite alternate;
+        }
+
+        @keyframes blink {
+            from { background-color: #ffffff; }
+            to { background-color: #ffff00; }
+        }
+
+        .status-board {
+            margin-top: 25px;
+            height: 30px;
+            font-size: 20px;
+            text-align: center;
+            font-weight: bold;
+            text-shadow: 0 0 5px currentColor;
+        }
+
+        .btn-reset {
+            margin-top: 20px;
+            background: transparent;
+            color: #00ff00;
+            border: 2px solid #00ff00;
+            padding: 10px 25px;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 18px;
+            cursor: pointer;
+            border-radius: 5px;
+            transition: all 0.3s;
+            box-shadow: 0 0 10px rgba(0,255,0,0.2), inset 0 0 10px rgba(0,255,0,0.2);
+            text-transform: uppercase;
+        }
+
+        .btn-reset:hover {
+            background: #00ff00;
+            color: #000;
+            box-shadow: 0 0 20px #00ff00;
+        }
+
+        /* Responsif Layar Kecil */
+        @media (max-width: 400px) {
+            .board {
+                grid-template-columns: repeat(3, 80px);
+                grid-template-rows: repeat(3, 80px);
+            }
+            .cell { font-size: 50px; }
+            .dashboard { width: 260px; }
+        }
+    </style>
+</head>
+<body>
+
+    <h1>[ ADU MEKANIK ]</h1>
+    <div class="subtitle">My (X) vs Lo (O)</div>
+
+    <div class="settings">
+        <label for="difficulty">Level Ai:</label>
+        <select id="difficulty" onchange="resetGame()">
+            <option value="easy">Pemanasan</option>
+            <option value="medium">Medium</option>
+            <option value="hard" selected> Final boss </option>
+        </select>
+    </div>
+
+    <div class="dashboard">
+        <div class="player-score score-bos">
+            <div>BOS</div>
+            <div id="scoreX" style="font-size: 24px;">0</div>
+        </div>
+        <div class="player-score score-draw">
+            <div>DRAW</div>
+            <div id="scoreDraw" style="font-size: 24px;">0</div>
+        </div>
+        <div class="player-score score-tante">
+            <div>AI</div>
+            <div id="scoreO" style="font-size: 24px;">0</div>
+        </div>
+    </div>
+
+    <!-- Papan Kotak 3x3 -->
+    <div class="board" id="board">
+        <div class="cell" onclick="handleCellClick(0)"></div>
+        <div class="cell" onclick="handleCellClick(1)"></div>
+        <div class="cell" onclick="handleCellClick(2)"></div>
+        <div class="cell" onclick="handleCellClick(3)"></div>
+        <div class="cell" onclick="handleCellClick(4)"></div>
+        <div class="cell" onclick="handleCellClick(5)"></div>
+        <div class="cell" onclick="handleCellClick(6)"></div>
+        <div class="cell" onclick="handleCellClick(7)"></div>
+        <div class="cell" onclick="handleCellClick(8)"></div>
+    </div>
+
+    <div class="status-board" id="statusText" style="color: #00ff00;">Giliran Bos duluan! Hajar!</div>
+    
+    <button class="btn-reset" onclick="resetGame()">[ RESET PAPAN ]</button>
+
+    <script>
+        // --- MESIN AUDIO (Web Audio API) ---
+        let audioCtx;
+        function initAudio() {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+        }
+
+        function playSound(type) {
+            if (!audioCtx) return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            
+            if (type === 'clickX') { // Suara Bos (Teknologi Tinggi)
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(800, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(1200, audioCtx.currentTime + 0.1);
+                gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+                osc.start(); osc.stop(audioCtx.currentTime + 0.1);
+            } else if (type === 'clickO') { // Suara Tante (Bass Hacker)
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(300, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(100, audioCtx.currentTime + 0.15);
+                gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.15);
+                osc.start(); osc.stop(audioCtx.currentTime + 0.15);
+            } else if (type === 'win') { // Bos Menang (Mustahil tapi siapa tau)
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(400, audioCtx.currentTime);
+                osc.frequency.setValueAtTime(600, audioCtx.currentTime + 0.2);
+                osc.frequency.setValueAtTime(800, audioCtx.currentTime + 0.4);
+                gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+                gain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.6);
+                osc.start(); osc.stop(audioCtx.currentTime + 0.6);
+            } else if (type === 'lose') { // Tante Menang (Kiamat)
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(200, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(40, audioCtx.currentTime + 0.8);
+                gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+                gain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.8);
+                osc.start(); osc.stop(audioCtx.currentTime + 0.8);
+            } else if (type === 'draw') { // Seri (Mentok mekanik)
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(300, audioCtx.currentTime);
+                osc.frequency.linearRampToValueAtTime(280, audioCtx.currentTime + 0.5);
+                gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+                gain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.5);
+                osc.start(); osc.stop(audioCtx.currentTime + 0.5);
+            }
+        }
+
+        // --- STATE GAME ---
+        let boardState = ["", "", "", "", "", "", "", "", ""];
+        let isGameActive = true;
+        let isAiThinking = false;
+        const PLAYER = "X";
+        const AI = "O";
+
+        // Ambil Data Score dari LocalStorage (Biar gak ilang di-refresh)
+        let stats = JSON.parse(localStorage.getItem("tictactoeStats")) || { X: 0, O: 0, Draw: 0 };
+        updateScoreBoard();
+
+        const winningConditions = [
+            [0, 1, 2], [3, 4, 5], [6, 7, 8], // Baris
+            [0, 3, 6], [1, 4, 7], [2, 5, 8], // Kolom
+            [0, 4, 8], [2, 4, 6]             // Diagonal
+        ];
+
+        const cells = document.querySelectorAll('.cell');
+        const statusText = document.getElementById('statusText');
+        const boardElement = document.getElementById('board');
+
+        // --- LOGIKA BOS KLIK ---
+        function handleCellClick(cellIndex) {
+            initAudio(); // Nyalain mesin audio
+            
+            if (boardState[cellIndex] !== "" || !isGameActive || isAiThinking) {
+                return; // Kalo kotak udah isi atau AI lagi mikir, cuekin kliknya
+            }
+
+            // Bos jalan
+            boardState[cellIndex] = PLAYER;
+            cells[cellIndex].innerHTML = `<span class="x-mark">X</span>`;
+            playSound('clickX');
+
+            checkResult(PLAYER);
+
+            // Kalau game masih jalan, kasih giliran Tante (AI)
+            if (isGameActive) {
+                isAiThinking = true;
+                statusText.innerText = "Ai lagi mikir strategi...";
+                statusText.style.color = "#ff007f";
+                
+                // Delay bentar biar berasa kayak orang mikir beneran
+                setTimeout(() => {
+                    aiTurn();
+                }, 600);
+            }
+        }
+
+        // --- OTAK AI TANTE ---
+        function aiTurn() {
+            if (!isGameActive) return;
+
+            let difficulty = document.getElementById('difficulty').value;
+            let moveIndex = -1;
+
+            if (difficulty === "easy") {
+                // Anak Magang: Ngasal milih kotak kosong
+                moveIndex = getRandomMove();
+            } else if (difficulty === "medium") {
+                // Manager: Bisa ngeblok, bisa menang, tapi kadang ampas
+                moveIndex = getSmartMove(false);
+            } else {
+                // CTO: Mode Dewa (Algoritma Prioritas Penuh)
+                moveIndex = getSmartMove(true);
+            }
+
+            // Eksekusi jalan Tante
+            boardState[moveIndex] = AI;
+            cells[moveIndex].innerHTML = `<span class="o-mark">O</span>`;
+            playSound('clickO');
+            isAiThinking = false;
+
+            checkResult(AI);
+
+            if (isGameActive) {
+                statusText.innerText = "Giliran Bos! Jangan sampai salah langkah!";
+                statusText.style.color = "#00ffff";
+            }
+        }
+
+        function getRandomMove() {
+            let available = [];
+            for (let i = 0; i < 9; i++) {
+                if (boardState[i] === "") available.push(i);
+            }
+            let randomIndex = Math.floor(Math.random() * available.length);
+            return available[randomIndex];
+        }
+
+        function getSmartMove(isModeCTO) {
+            // 1. Cek: Apakah Tante bisa MENANG detik ini juga?
+            let winMove = findWinningMove(AI);
+            if (winMove !== -1) return winMove;
+
+            // 2. Cek: Apakah Bos mau menang? Kalo iya, BLOK!
+            let blockMove = findWinningMove(PLAYER);
+            if (blockMove !== -1) return blockMove;
+
+            if (isModeCTO) {
+                // 3. Taktik CTO: Ambil KOTAK TENGAH kalau kosong (Paling krusial)
+                if (boardState[4] === "") return 4;
+
+                // 4. Taktik CTO: Ambil POJOK (Strategi jepit)
+                let corners = [0, 2, 6, 8];
+                let emptyCorners = corners.filter(i => boardState[i] === "");
+                if (emptyCorners.length > 0) {
+                    return emptyCorners[Math.floor(Math.random() * emptyCorners.length)];
+                }
+            }
+
+            // 5. Kalo mentok, jalan ngasal di kotak yang sisa
+            return getRandomMove();
+        }
+
+        // Fungsi radar AI buat nyari kotak krusial (Buat menang / ngeblok)
+        function findWinningMove(mark) {
+            for (let i = 0; i < winningConditions.length; i++) {
+                let [a, b, c] = winningConditions[i];
+                let cellsArr = [boardState[a], boardState[b], boardState[c]];
+                
+                // Kalau ada 2 kotak isi mark yang sama, dan 1 kosong -> SIKAT kotak kosongnya!
+                if (cellsArr.filter(v => v === mark).length === 2 && cellsArr.includes("")) {
+                    if (boardState[a] === "") return a;
+                    if (boardState[b] === "") return b;
+                    if (boardState[c] === "") return c;
+                }
+            }
+            return -1; // Gak nemu jalan buat menang/ngeblok
+        }
+
+        // --- PENENTUAN MENANG/KALAH ---
+        function checkResult(currentPlayer) {
+            let roundWon = false;
+            let winningLine = [];
+
+            for (let i = 0; i < winningConditions.length; i++) {
+                const [a, b, c] = winningConditions[i];
+                if (boardState[a] && boardState[a] === boardState[b] && boardState[a] === boardState[c]) {
+                    roundWon = true;
+                    winningLine = [a, b, c];
+                    break;
+                }
+            }
+
+            if (roundWon) {
+                isGameActive = false;
+                // Highlight kotak yang menang
+                winningLine.forEach(index => {
+                    cells[index].classList.add("win-line");
+                });
+
+                if (currentPlayer === PLAYER) {
+                    statusText.innerText = "MUSTAHIL! BOS MENANG?! SISTEM DIRETAS!";
+                    statusText.style.color = "#00ffff";
+                    playSound('win');
+                    stats.X++;
+                } else {
+                    statusText.innerText = "SYSTEM CRASHED! Ai Menang Bos!";
+                    statusText.style.color = "#ff007f";
+                    playSound('lose');
+                    screenShake();
+                    stats.O++;
+                }
+                saveAndRenderScore();
+                return;
+            }
+
+            // Cek kalau Papan Penuh (Seri/Draw)
+            if (!boardState.includes("")) {
+                statusText.innerText = "SERI! Adu mekanik mentok!";
+                statusText.style.color = "#aaaaaa";
+                playSound('draw');
+                isGameActive = false;
+                stats.Draw++;
+                saveAndRenderScore();
+                return;
+            }
+        }
+
+        function saveAndRenderScore() {
+            localStorage.setItem("tictactoeStats", JSON.stringify(stats));
+            updateScoreBoard();
+        }
+
+        function updateScoreBoard() {
+            document.getElementById('scoreX').innerText = stats.X;
+            document.getElementById('scoreO').innerText = stats.O;
+            document.getElementById('scoreDraw').innerText = stats.Draw;
+        }
+
+        function screenShake() {
+            let shakes = 10;
+            let shakeInterval = setInterval(() => {
+                let x = (Math.random() - 0.5) * 15;
+                let y = (Math.random() - 0.5) * 15;
+                boardElement.style.transform = `translate(${x}px, ${y}px)`;
+                shakes--;
+                if (shakes <= 0) {
+                    clearInterval(shakeInterval);
+                    boardElement.style.transform = `translate(0px, 0px)`;
+                }
+            }, 50);
+        }
+
+        // --- RESET GAME ---
+        function resetGame() {
+            boardState = ["", "", "", "", "", "", "", "", ""];
+            isGameActive = true;
+            isAiThinking = false;
+            
+            let difficulty = document.getElementById('difficulty').value;
+            statusText.innerText = `Giliran Bos! (Mode: ${difficulty.toUpperCase()})`;
+            statusText.style.color = "#00ff00";
+
+            cells.forEach(cell => {
+                cell.innerHTML = "";
+                cell.classList.remove("win-line");
+            });
+            
+            initAudio(); // Pancing audio biar siap
+        }
+    </script>
+</body>
+</html>
